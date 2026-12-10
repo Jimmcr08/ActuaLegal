@@ -1,0 +1,7 @@
+config.properties
+auth.properties
+*.db
+*.zip
+*.class
+bin/
+empaque-*/
