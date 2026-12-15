@@ -3,7 +3,6 @@
 [![Pruebas unitarias](https://github.com/Jimmcr08/ActuaLegal/actions/workflows/pruebas-java.yml/badge.svg)](https://github.com/Jimmcr08/ActuaLegal/actions/workflows/pruebas-java.yml)
 ![Java](https://img.shields.io/badge/Java-21-orange)
 ![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-green)
-![Estado](https://img.shields.io/badge/Estado-En%20desarrollo-blue)
 
 ## Descripción del proyecto
 
@@ -289,32 +288,16 @@ continúen funcionando correctamente.
 
 ## Documentación del proyecto
 
-La documentación técnica prevista comprende los siguientes documentos:
+La documentación de ActuaLegal se encuentra disponible
+en la carpeta docs del repositorio.
 
-- Documento técnico y especificación de requisitos.
-- Diagrama de clases UML.
-- Especificación de casos de uso.
-- Manual de usuario.
-- Manual de operación.
-
-Estos documentos se encuentran en proceso de revisión y validación.
-
-## Estado del proyecto
-
-Actualmente se encuentran implementadas las siguientes funcionalidades:
-
-- [x] Interfaz gráfica de usuario.
-- [x] Autenticación mediante Supabase.
-- [x] Gestión de casos judiciales.
-- [x] Búsqueda por radicado y apoderado.
-- [x] Consulta de procesos de la Rama Judicial.
-- [x] Historial de movimientos.
-- [x] Panel de administración.
-- [x] Pruebas unitarias.
-- [x] Integración continua con GitHub Actions.
-- [ ] Validación final con los usuarios de la empresa.
-- [ ] Revisión final de permisos y seguridad.
-- [ ] Aprobación de la documentación técnica.
+| Documento | Descripción | Acceso |
+|-----------|-------------|--------|
+| Documento técnico | Requisitos funcionales, no funcionales y arquitectura | [Consultar PDF](docs/documento-tecnico.pdf) |
+| Casos de uso | Interacciones y mockups del sistema | [Consultar PDF](docs/casos-de-uso.pdf) |
+| Diagrama de clases UML | Estructura y relaciones entre clases | [Consultar PDF](docs/diagrama-clases.pdf) |
+| Manual de usuario | Instrucciones para utilizar la aplicación | [Consultar PDF](docs/manual-usuario.pdf) |
+| Manual de operación | Instalación, configuración y respaldos | [Consultar PDF](docs/manual-operacion.pdf) |
 
 ## English Summary
 
