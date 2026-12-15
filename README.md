@@ -331,7 +331,7 @@ GitHub Actions provides continuous integration for the project.
 
 ## Autor
 
-**Jimmy Carpeta**
+**Jimmy Andrés Carpeta Ramírez**
 
 Desarrollo de software — Proyecto de prácticas profesionales.
 
@@ -339,9 +339,3 @@ Desarrollo de software — Proyecto de prácticas profesionales.
 
 **GitHub:** [Jimmcr08](https://github.com/Jimmcr08)
 
-## Apoyo al desarrollo
-
-Durante el desarrollo del proyecto se utilizaron herramientas de
-inteligencia artificial como apoyo para la revisión de código,
-documentación, resolución de errores y elaboración de pruebas
-unitarias.
