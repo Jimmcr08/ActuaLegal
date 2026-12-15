@@ -1,0 +1,6 @@
+host=HOST_DEL_PROYECTO
+puerto=5432
+basedatos=postgres
+usuario=USUARIO_DE_PRUEBA
+clave=CAMBIAR_EN_COPIA_PRIVADA
+ssl=require
