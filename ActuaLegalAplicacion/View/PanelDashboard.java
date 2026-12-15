@@ -6,11 +6,13 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 import model.Caso;
-import model.CasoDAO;
 
-public class PanelDashboard extends JPanel {
 
-    private CasoDAO casoDAO;
+/** Muestra indicadores de las mismas fichas que se cargaron para el listado. */
+public final class PanelDashboard extends JPanel {
+    private static final long serialVersionUID = 1L;
+
+    private transient List<Caso> casos = List.of();
     private JLabel lblTotalCasos;
     private JLabel lblCasosTramite;
     private JTable tablaResumen;
@@ -23,7 +25,7 @@ public class PanelDashboard extends JPanel {
     private final Color COLOR_BLANCO = Color.WHITE;
 
     public PanelDashboard() {
-        casoDAO = new CasoDAO();
+        
         
         setLayout(new BorderLayout(0, 20));
         setBackground(COLOR_FONDO);
@@ -41,11 +43,11 @@ public class PanelDashboard extends JPanel {
         JPanel pnlTarjetas = new JPanel(new GridLayout(1, 2, 20, 0));
         pnlTarjetas.setOpaque(false);
 
-        lblTotalCasos = new JLabel("0", SwingConstants.CENTER);
-        lblCasosTramite = new JLabel("0", SwingConstants.CENTER);
+        lblTotalCasos = new JLabel("…", SwingConstants.CENTER);
+        lblCasosTramite = new JLabel("…", SwingConstants.CENTER);
 
         pnlTarjetas.add(crearTarjeta("Total Casos Registrados", lblTotalCasos));
-        pnlTarjetas.add(crearTarjeta("Procesos Activos / Trámite", lblCasosTramite));
+        pnlTarjetas.add(crearTarjeta("Casos con etapa registrada", lblCasosTramite));
 
         pnlNorte.add(lblTitulo, BorderLayout.NORTH);
         pnlNorte.add(pnlTarjetas, BorderLayout.CENTER);
@@ -94,8 +96,8 @@ public class PanelDashboard extends JPanel {
                         int modelRow = tablaResumen.convertRowIndexToModel(fila);
                         String radicado = modeloTabla.getValueAt(modelRow, 0).toString();
 
-                        List<Caso> lista = casoDAO.listarCasos();
-                        for (Caso c : lista) {
+                        
+                        for (Caso c : casos) {
                             if (c.getRadicado() != null && c.getRadicado().equals(radicado)) {
                                 abrirEnlaceDrive(c.getUrlDrive());
                                 break;
@@ -115,7 +117,7 @@ public class PanelDashboard extends JPanel {
 
         add(pnlTablaContainer, BorderLayout.CENTER);
 
-        actualizarMetricas();
+        
     }
 
     private JPanel crearTarjeta(String titulo, JLabel lblValor) {
@@ -139,33 +141,21 @@ public class PanelDashboard extends JPanel {
         return card;
     }
 
-    public void actualizarMetricas() {
-        try {
-            modeloTabla.setRowCount(0);
-            List<Caso> casos = casoDAO.listarCasos();
-            if (casos != null) {
-                lblTotalCasos.setText(String.valueOf(casos.size()));
-
-                long enTramite = 0;
-                for (Caso c : casos) {
-                    if (c.getEtapaProcesal() != null && !c.getEtapaProcesal().trim().isEmpty()) {
-                        enTramite++;
-                    }
-                    modeloTabla.addRow(new Object[]{
-                        c.getRadicado(),
-                        c.getClienteRepresentado(),
-                        c.getDemandante(),
-                        c.getDemandado(),
-                        c.getClase(),
-                        c.getEtapaProcesal()
-                    });
-                }
-                lblCasosTramite.setText(String.valueOf(enTramite));
+    public void actualizarMetricas(List<Caso> recibidos) {
+        casos = List.copyOf(recibidos);
+        modeloTabla.setRowCount(0);
+        int conEtapa = 0;
+        for (Caso c : casos) {
+            if (c.getEtapaProcesal() != null && !c.getEtapaProcesal().isBlank()) {
+                conEtapa++;
             }
-        } catch (Exception e) {
-            lblTotalCasos.setText("0");
-            lblCasosTramite.setText("0");
+            modeloTabla.addRow(new Object[] {
+                c.getRadicado(), c.getClienteRepresentado(), c.getDemandante(),
+                c.getDemandado(), c.getClase(), c.getEtapaProcesal()
+            });
         }
+        lblTotalCasos.setText(String.valueOf(casos.size()));
+        lblCasosTramite.setText(String.valueOf(conEtapa));
     }
 
     private void abrirEnlaceDrive(String url) {

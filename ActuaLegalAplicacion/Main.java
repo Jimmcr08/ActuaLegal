@@ -13,21 +13,19 @@ import View.VentanaCaso;
 import model.FuenteDatos;
 import model.ServicioAuth;
 
+/** Comprueba conectividad y abre la interfaz según el perfil autenticado. */
 public class Main {
 
     public static void main(String[] args) {
-        final boolean problema = !FuenteDatos.hayConexion();
-        final String aviso = problema
-                ? "No se pudo conectar a Supabase. Revisa config.properties y tu conexión a internet."
-                : "Conectado a Supabase. La base de casos es compartida.";
-
-        System.out.println("[ActuaLegal] " + aviso.replace("\n", " "));
+        String archivos = model.ConfiguracionWindows.comprobar();
+        final boolean problema = !archivos.isEmpty() || !FuenteDatos.hayConexion();
+        final String aviso = archivos.isEmpty() ? FuenteDatos.ultimoError() : archivos;
 
         SwingUtilities.invokeLater(() -> {
             try {
                 UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
             } catch (Exception e) {
-                e.printStackTrace();
+                java.util.logging.Logger.getLogger("ActuaLegal").warning("Se usará el estilo predeterminado.");
             }
 
             if (problema) {
@@ -45,7 +43,7 @@ public class Main {
             if (rutaLogo != null) {
                 icono = new javax.swing.ImageIcon(rutaLogo).getImage();
             } else {
-                System.out.println("No se encontró /imagenes/logo.png");
+                java.util.logging.Logger.getLogger("ActuaLegal").warning("No se encontró /imagenes/logo.png");
             }
 
             LoginDialog login = new LoginDialog(null);

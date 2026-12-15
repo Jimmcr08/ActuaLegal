@@ -6,9 +6,9 @@ import java.util.List;
 import java.util.Map;
 
 /** Modelo de la consulta CPNU. Los mapas preservan todas las propiedades de la API. */
+/** Agrupa las coincidencias de una consulta y las actuaciones de cada proceso. */
 public class ConsultaProceso {
     private List<Proceso> procesos = new ArrayList<>();
-    private List<Map<String, Object>> paginasBusqueda = new ArrayList<>();
 
     public List<Proceso> getProcesos() {
         return procesos;
@@ -18,20 +18,10 @@ public class ConsultaProceso {
         this.procesos = procesos == null ? new ArrayList<>() : procesos;
     }
 
-    public List<Map<String, Object>> getPaginasBusqueda() {
-        return paginasBusqueda;
-    }
-
-    public void setPaginasBusqueda(List<Map<String, Object>> paginasBusqueda) {
-        this.paginasBusqueda = paginasBusqueda == null ? new ArrayList<>() : paginasBusqueda;
-    }
-
     public static class Proceso {
         private Map<String, Object> datosConsulta = new LinkedHashMap<>();
         private Map<String, Object> detalle = new LinkedHashMap<>();
-        private List<Map<String, Object>> paginasSujetosRespuesta = new ArrayList<>();
         private List<Map<String, Object>> sujetos = new ArrayList<>();
-        private List<Map<String, Object>> paginasActuacionesRespuesta = new ArrayList<>();
         private List<Actuacion> actuaciones = new ArrayList<>();
         private String detalleError;
         private String sujetosError;
@@ -53,31 +43,12 @@ public class ConsultaProceso {
             this.detalle = copia(detalle);
         }
 
-        public List<Map<String, Object>> getPaginasSujetosRespuesta() {
-            return paginasSujetosRespuesta;
-        }
-
-        public void setPaginasSujetosRespuesta(List<Map<String, Object>> paginasSujetosRespuesta) {
-            this.paginasSujetosRespuesta = paginasSujetosRespuesta == null
-                    ? new ArrayList<>() : paginasSujetosRespuesta;
-        }
-
         public List<Map<String, Object>> getSujetos() {
             return sujetos;
         }
 
         public void setSujetos(List<Map<String, Object>> sujetos) {
             this.sujetos = sujetos == null ? new ArrayList<>() : sujetos;
-        }
-
-        public List<Map<String, Object>> getPaginasActuacionesRespuesta() {
-            return paginasActuacionesRespuesta;
-        }
-
-        public void setPaginasActuacionesRespuesta(
-                List<Map<String, Object>> paginasActuacionesRespuesta) {
-            this.paginasActuacionesRespuesta = paginasActuacionesRespuesta == null
-                    ? new ArrayList<>() : paginasActuacionesRespuesta;
         }
 
         public List<Actuacion> getActuaciones() {
@@ -115,8 +86,6 @@ public class ConsultaProceso {
 
     public static class Actuacion {
         private Map<String, Object> datos = new LinkedHashMap<>();
-        private List<Map<String, Object>> documentos = new ArrayList<>();
-        private String documentosError;
 
         public Map<String, Object> getDatos() {
             return datos;
@@ -126,24 +95,10 @@ public class ConsultaProceso {
             this.datos = copia(datos);
         }
 
-        public List<Map<String, Object>> getDocumentos() {
-            return documentos;
-        }
-
-        public void setDocumentos(List<Map<String, Object>> documentos) {
-            this.documentos = documentos == null ? new ArrayList<>() : documentos;
-        }
-
-        public String getDocumentosError() {
-            return documentosError;
-        }
-
-        public void setDocumentosError(String documentosError) {
-            this.documentosError = documentosError;
-        }
     }
 
     private static Map<String, Object> copia(Map<String, Object> origen) {
         return origen == null ? new LinkedHashMap<>() : new LinkedHashMap<>(origen);
     }
 }
+

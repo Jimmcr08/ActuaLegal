@@ -1,7 +1,6 @@
 package model;
 
 import java.sql.Connection;
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
@@ -15,78 +14,10 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
+/** Lee las fichas de PostgreSQL. Las escrituras pasan por las funciones de historial. */
 public class CasoDAO {
 
-    public boolean guardarCaso(Caso caso) {
-        String sql = "INSERT INTO caso (clase, apoderado, demandante, demandado, cliente_representado, cuantia, radicado, despacho, etapa, url_drive, actuaciones_seguimiento, actuaciones_realizar) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-        try (Connection conn = FuenteDatos.conectar();
-             PreparedStatement pstmt = conn == null ? null : conn.prepareStatement(sql)) {
-
-            if (conn == null) return false;
-            pstmt.setString(1, caso.getClase());
-            pstmt.setString(2, caso.getApoderadoJudicial());
-            pstmt.setString(3, caso.getDemandante());
-            pstmt.setString(4, caso.getDemandado());
-            pstmt.setString(5, caso.getClienteRepresentado());
-            pstmt.setString(6, caso.getCuantia());
-            pstmt.setString(7, caso.getRadicado());
-            pstmt.setString(8, caso.getDespachoJudicial());
-            pstmt.setString(9, caso.getEtapaProcesal());
-            pstmt.setString(10, caso.getUrlDrive());
-            pstmt.setString(11, caso.getActuacionesSeguimiento());
-            pstmt.setString(12, caso.getActuacionesARealizar());
-
-            pstmt.executeUpdate();
-            return true;
-        } catch (SQLException e) {
-            System.err.println("Error al guardar el caso: " + e.getMessage());
-            return false;
-        }
-    }
-
-    public boolean actualizarCaso(Caso caso) {
-        String sql = "UPDATE caso SET clase=?, apoderado=?, demandante=?, demandado=?, cliente_representado=?, cuantia=?, radicado=?, despacho=?, etapa=?, url_drive=?, actuaciones_seguimiento=?, actuaciones_realizar=? WHERE id=?";
-        try (Connection conn = FuenteDatos.conectar();
-             PreparedStatement pstmt = conn == null ? null : conn.prepareStatement(sql)) {
-
-            if (conn == null) return false;
-            pstmt.setString(1, caso.getClase());
-            pstmt.setString(2, caso.getApoderadoJudicial());
-            pstmt.setString(3, caso.getDemandante());
-            pstmt.setString(4, caso.getDemandado());
-            pstmt.setString(5, caso.getClienteRepresentado());
-            pstmt.setString(6, caso.getCuantia());
-            pstmt.setString(7, caso.getRadicado());
-            pstmt.setString(8, caso.getDespachoJudicial());
-            pstmt.setString(9, caso.getEtapaProcesal());
-            pstmt.setString(10, caso.getUrlDrive());
-            pstmt.setString(11, caso.getActuacionesSeguimiento());
-            pstmt.setString(12, caso.getActuacionesARealizar());
-            pstmt.setInt(13, caso.getId());
-
-            pstmt.executeUpdate();
-            return true;
-        } catch (SQLException e) {
-            System.err.println("Error al actualizar caso: " + e.getMessage());
-            return false;
-        }
-    }
-
-    public boolean eliminarCaso(int id) {
-        String sql = "DELETE FROM caso WHERE id = ?";
-        try (Connection conn = FuenteDatos.conectar();
-             PreparedStatement pstmt = conn == null ? null : conn.prepareStatement(sql)) {
-
-            if (conn == null) return false;
-            pstmt.setInt(1, id);
-            pstmt.executeUpdate();
-            return true;
-        } catch (SQLException e) {
-            System.err.println("Error al eliminar caso: " + e.getMessage());
-            return false;
-        }
-    }
-
+    /** Devuelve una lista vacía solo si la consulta terminó sin filas. */
     public List<Caso> listarCasos() {
         List<Caso> lista = new ArrayList<>();
         String sql = "SELECT * FROM caso ORDER BY id DESC";
@@ -95,8 +26,7 @@ public class CasoDAO {
              ResultSet rs = stmt == null ? null : stmt.executeQuery(sql)) {
 
             if (conn == null) {
-                System.err.println("Sin conexion a la base: la lista de casos estara vacia.");
-                return lista;
+                throw new IllegalStateException("Comprueba tu conexión con Supabase.");
             }
             while (rs.next()) {
                 Caso c = new Caso();
@@ -140,7 +70,8 @@ public class CasoDAO {
                 lista.add(c);
             }
         } catch (SQLException e) {
-            System.err.println("Error al listar casos: " + e.getMessage());
+            java.util.logging.Logger.getLogger("ActuaLegal").warning("Listado fallido. SQLState " + e.getSQLState());
+            throw new IllegalStateException("No se pudo leer el listado. Revisa la conexión y los permisos.", e);
         }
         return lista;
     }
@@ -159,3 +90,4 @@ public class CasoDAO {
         return valor == null ? null : String.valueOf(valor);
     }
 }
+

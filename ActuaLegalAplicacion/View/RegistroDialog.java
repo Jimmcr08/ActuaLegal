@@ -10,7 +10,9 @@ import java.util.Arrays;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 
-public class RegistroDialog extends JDialog {
+/** Valida los datos del registro y solicita el alta en Supabase Auth. */
+public final class RegistroDialog extends JDialog {
+    private static final long serialVersionUID = 1L;
 
     private static final Color NEGRO = Color.decode("#031431");
     private static final Color DORADO = Color.WHITE;

@@ -23,11 +23,13 @@ import java.util.*;
 import java.util.concurrent.Callable;
 import java.util.function.Consumer;
 
-public class ConsultaRamaJudicialDialog extends JDialog {
+/** Presenta el proceso seleccionado y solicita confirmación antes de corregir la ficha. */
+public final class ConsultaRamaJudicialDialog extends JDialog {
+    private static final long serialVersionUID = 1L;
 
         private final String radicado;
 
-        private final ConsultaProcesosService servicio = new ConsultaProcesosService();
+        private final transient ConsultaProcesosService servicio = new ConsultaProcesosService();
 
         private final JComboBox<Opcion> selector = new JComboBox<>();
 
@@ -63,14 +65,22 @@ public class ConsultaRamaJudicialDialog extends JDialog {
 
         private int idCasoActualizado = -1;
 
-        private final Set<String> camposActualizados = new HashSet<>();
+        private final transient Set<String> camposActualizados = new HashSet<>();
+
+        private final transient String token;
+
+        public ConsultaRamaJudicialDialog(JFrame parent, String radicado) {
+                this(parent, radicado, null);
+                corregir.setEnabled(false);
+        }
 
         public ConsultaRamaJudicialDialog(
                         JFrame parent,
-                        String radicado) {
+                        String radicado, String token) {
 
                 super(parent, "ActuaLegal · Consulta de procesos", true);
 
+                this.token = token;
                 this.radicado = servicio.normalizarRadicacion(radicado);
 
                 setDefaultCloseOperation(DISPOSE_ON_CLOSE);
@@ -706,7 +716,7 @@ public class ConsultaRamaJudicialDialog extends JDialog {
                 tarea(
                                 "Guardando campos seleccionados…",
                                 () -> {
-                                        SincronizadorCaso.guardar(
+                                        SincronizadorCaso.guardar(token,
                                                         caso,
                                                         seleccionados);
 

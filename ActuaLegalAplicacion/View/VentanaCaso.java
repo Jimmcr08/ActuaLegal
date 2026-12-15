@@ -14,9 +14,11 @@ import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.table.TableRowSorter;
 
-public class VentanaCaso extends JPanel {
+/** Coordina el formulario, los filtros y la consulta por radicado de la fila seleccionada. */
+public final class VentanaCaso extends JPanel {
+    private static final long serialVersionUID = 1L;
 
-    private CasoDAO casoDAO;
+    private transient CasoDAO casoDAO;
     private JTable tablaCasos;
     private DefaultTableModel modeloTabla;
     private CardLayout cardLayout;
@@ -44,8 +46,8 @@ public class VentanaCaso extends JPanel {
     private final Color COLOR_ROJO_ACCION = new Color(180, 40, 40);
     private final Color COLOR_HOVER_SIDEBAR = Color.decode("#183253");
 
-    private final String token;
-    private Caso original;
+    private final transient String token;
+    private transient Caso original;
 
     public VentanaCaso(String token) {
         this.token = token;
@@ -78,11 +80,11 @@ public class VentanaCaso extends JPanel {
         pnlBrand.setOpaque(false);
         pnlBrand.setBorder(new EmptyBorder(30, 20, 30, 20));
 
-        JLabel lblLogo = new JLabel("ACTUAL LEGAL ⚖️");
+        JLabel lblLogo = new JLabel("ACTÚA LEGAL");
         lblLogo.setFont(new Font("Serif", Font.BOLD, 20));
         lblLogo.setForeground(COLOR_DORADO_LUJO);
 
-        JLabel lblSub = new JLabel("AUTOMATIZACION DE CASOS");
+        JLabel lblSub = new JLabel("AUTOMATIZACIÓN DE CASOS");
         lblSub.setFont(new Font("SansSerif", Font.PLAIN, 11));
         lblSub.setForeground(Color.decode("#DFEAF5"));
 
@@ -327,7 +329,9 @@ public class VentanaCaso extends JPanel {
         return panel;
     }
 
-    private String normalizarBusqueda(String texto) {
+    static String normalizarBusqueda(String texto) {
+        if (texto == null) return "";
+        if (texto.matches("[0-9 .-]+")) return texto.replaceAll("[^0-9]", "");
         return Normalizer.normalize(texto.trim(), Normalizer.Form.NFD)
                 .replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT);
     }
@@ -547,7 +551,16 @@ public class VentanaCaso extends JPanel {
         cardLayout.show(panelContenidoPrincipal, "FORMULARIO");
     }
 
+    static boolean radicadoValido(String valor) {
+        return valor != null && valor.matches("[0-9 .-]+")
+                && valor.replaceAll("[^0-9]", "").length() == 23;
+    }
+
     private boolean validarCamposObligatorios() {
+        if (!radicadoValido(txtRadicado.getText())) {
+            JOptionPane.showMessageDialog(this, "El radicado debe tener 23 dígitos.");
+            return false;
+        }
         if (txtClase.getText().trim().isEmpty() || txtApoderado.getText().trim().isEmpty()
                 || txtDemandante.getText().trim().isEmpty() || txtDemandado.getText().trim().isEmpty()
                 || txtCuantia.getText().trim().isEmpty() || txtDespacho.getText().trim().isEmpty()
@@ -569,22 +582,11 @@ public class VentanaCaso extends JPanel {
 
         Caso c = obtenerObjetoCaso();
         try {
-            if (casoDAO.guardarCaso(c)) {
-                JOptionPane.showMessageDialog(this, "Caso registrado exitosamente en el sistema.", "Éxito",
-                        JOptionPane.INFORMATION_MESSAGE);
-                mostrarTabla();
-            } else {
-                JOptionPane.showMessageDialog(this, "No se pudo guardar el caso en la base de datos.", "Error SQL",
-                        JOptionPane.ERROR_MESSAGE);
-            }
+            new model.ServicioAuth().crearCaso(token, c);
+            JOptionPane.showMessageDialog(this, "Caso registrado.");
+            mostrarTabla();
         } catch (Exception ex) {
-            String detalle = ex.getMessage() == null ? "" : ex.getMessage();
-            boolean duplicado = detalle.toLowerCase(Locale.ROOT).contains("unique constraint failed")
-                    && detalle.toLowerCase(Locale.ROOT).contains("radicado");
-            JOptionPane.showMessageDialog(this,
-                    duplicado ? "Este radicado ya está registrado en la base de datos local."
-                            : "No se pudo guardar el caso. Error de base de datos: " + detalle,
-                    "Error de guardado", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Registro", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -612,18 +614,31 @@ public class VentanaCaso extends JPanel {
         int op = JOptionPane.showConfirmDialog(this, "¿Está seguro de eliminar de forma permanente este caso?",
                 "Confirmar Eliminación", JOptionPane.YES_NO_OPTION);
         if (op == JOptionPane.YES_OPTION) {
-            if (casoDAO.eliminarCaso(idCasoSeleccionado)) {
+            try {
+                new model.ServicioAuth().eliminarCaso(token, original);
                 JOptionPane.showMessageDialog(this, "Caso eliminado.");
                 mostrarTabla();
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(this, ex.getMessage(), "Eliminación", JOptionPane.ERROR_MESSAGE);
             }
         }
     }
 
+    private List<Caso> leerFichas() {
+        try {
+            return casoDAO.listarCasos();
+        } catch (IllegalStateException e) {
+            JOptionPane.showMessageDialog(this, e.getMessage(), "Lectura", JOptionPane.ERROR_MESSAGE);
+            return List.of();
+        }
+    }
+
     public void cargarCasoEnFormulario(int id) {
-        idCasoSeleccionado = id;
-        List<Caso> lista = casoDAO.listarCasos();
+
+        List<Caso> lista = leerFichas();
         for (Caso c : lista) {
             if (c.getId() == id) {
+                idCasoSeleccionado = id;
                 original = c;
                 txtClase.setText(c.getClase());
                 txtApoderado.setText(c.getApoderadoJudicial());
@@ -655,7 +670,7 @@ public class VentanaCaso extends JPanel {
         return new Caso(
                 txtClase.getText(), txtApoderado.getText(), txtDemandante.getText(),
                 txtDemandado.getText(), txtCuantia.getText().trim(), txtDespacho.getText(),
-                txtRadicado.getText(), txtSeguimiento.getText(), txtEtapa.getText(),
+                txtRadicado.getText().replaceAll("[^0-9]", ""), txtSeguimiento.getText(), txtEtapa.getText(),
                 txtActuaciones.getText(), txtUrlDrive.getText().trim(),
                 cbClienteRepresentado.getSelectedItem().toString());
     }
@@ -708,7 +723,7 @@ public class VentanaCaso extends JPanel {
                     }
 
                     // Reutiliza la lista para actualizar el dashboard.
-                    panelDashboard.actualizarMetricas();
+                    panelDashboard.actualizarMetricas(casos);
 
                 } catch (Exception ex) {
                     Throwable causa = ex.getCause() == null
@@ -772,7 +787,7 @@ public class VentanaCaso extends JPanel {
             return;
         }
 
-        for (Caso caso : casoDAO.listarCasos()) {
+        for (Caso caso : leerFichas()) {
             if (caso.getId() != idCasoSeleccionado) {
                 continue;
             }
@@ -781,18 +796,22 @@ public class VentanaCaso extends JPanel {
 
             if (campos.contains("Clase de proceso")) {
                 txtClase.setText(caso.getClase());
+                original.setClase(caso.getClase());
             }
 
             if (campos.contains("Despacho")) {
                 txtDespacho.setText(caso.getDespachoJudicial());
+                original.setDespachoJudicial(caso.getDespachoJudicial());
             }
 
             if (campos.contains("Demandante(s)")) {
                 txtDemandante.setText(caso.getDemandante());
+                original.setDemandante(caso.getDemandante());
             }
 
             if (campos.contains("Demandado(s)")) {
                 txtDemandado.setText(caso.getDemandado());
+                original.setDemandado(caso.getDemandado());
             }
 
             break;
@@ -829,7 +848,7 @@ public class VentanaCaso extends JPanel {
         String radicadoLimpio = new ConsultaProcesosService()
                 .normalizarRadicacion(radicado);
 
-        if (radicadoLimpio.length() != 23) {
+        if (!radicadoValido(radicado)) {
             JOptionPane.showMessageDialog(
                     this,
                     "El radicado debe tener 23 dígitos.",
@@ -843,7 +862,7 @@ public class VentanaCaso extends JPanel {
         JFrame padre = ventana instanceof JFrame ? (JFrame) ventana : null;
 
         ConsultaRamaJudicialDialog dialogo =
-                new ConsultaRamaJudicialDialog(padre, radicadoLimpio);
+                new ConsultaRamaJudicialDialog(padre, radicadoLimpio, token);
 
         dialogo.setVisible(true);
         refrescarCorreccionRama(dialogo);

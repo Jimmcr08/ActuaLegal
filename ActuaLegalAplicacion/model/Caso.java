@@ -3,6 +3,7 @@ package model;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+/** Ficha interna de la oficina. Los campos adicionales se copian para aislar el mapa recibido. */
 public class Caso {
     private int id;
     private String clase;

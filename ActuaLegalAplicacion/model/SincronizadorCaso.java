@@ -3,6 +3,7 @@ package model;
 import java.sql.*;
 import java.util.*;
 
+/** Compara datos del despacho y las partes. Los valores vacíos no sustituyen datos guardados. */
 public final class SincronizadorCaso {
 
     private static final String[] COLUMNAS = {
@@ -103,6 +104,11 @@ public final class SincronizadorCaso {
             CasoGuardado caso,
             ConsultaProceso.Proceso proceso) {
 
+        return compararValores(caso.valores, proceso);
+    }
+
+    /** Compara una instantánea de los cuatro campos sin abrir una conexión. */
+    static List<Cambio> compararValores(Map<String, String> actuales, ConsultaProceso.Proceso proceso) {
         Map<String, String> nuevos = new LinkedHashMap<>();
 
         if (proceso.getDetalleError() == null) {
@@ -182,7 +188,7 @@ public final class SincronizadorCaso {
             String columna = COLUMNAS[i];
 
             String nuevo = texto(nuevos.get(columna));
-            String anterior = caso.valores.get(columna);
+            String anterior = actuales.get(columna);
 
             // Un valor vacío nunca borra el dato guardado.
             if (!nuevo.isEmpty()
@@ -200,105 +206,16 @@ public final class SincronizadorCaso {
         return cambios;
     }
 
-    public static void guardar(
-            CasoGuardado caso,
-            List<Cambio> cambios) throws SQLException {
-
-        if (cambios.isEmpty()) {
-            throw new SQLException(
-                    "No seleccionaste cambios."
-            );
-        }
-
-        List<String> asignaciones = new ArrayList<>();
-        Set<String> vistas = new HashSet<>();
-
-        StringBuilder condicion = new StringBuilder(
-                " WHERE id=? AND radicado=?"
-        );
-
+    public static void guardar(String token, CasoGuardado caso, List<Cambio> cambios)
+            throws Exception {
+        Map<String, String> anteriores = new LinkedHashMap<>();
+        Map<String, String> nuevos = new LinkedHashMap<>();
+        anteriores.put("radicado", caso.radicado);
         for (Cambio cambio : cambios) {
-            boolean columnaValida =
-                    Arrays.asList(COLUMNAS)
-                            .contains(cambio.columna);
-
-            boolean valorOriginalValido = Objects.equals(
-                    caso.valores.get(cambio.columna),
-                    cambio.anterior
-            );
-
-            if (!columnaValida
-                    || !vistas.add(cambio.columna)
-                    || !valorOriginalValido
-                    || texto(cambio.nuevo).isEmpty()) {
-
-                throw new SQLException("Cambio inválido.");
-            }
-
-            asignaciones.add(cambio.columna + "=?");
-
-            /*
-             * Además del ID, comprobamos el valor anterior.
-             * Si otro abogado lo cambió, el UPDATE no se aplica.
-             */
-            condicion.append(" AND ((")
-                    .append(cambio.columna)
-                    .append("=?) OR (")
-                    .append(cambio.columna)
-                    .append(" IS NULL AND ? IS NULL))");
+            anteriores.put(cambio.columna, cambio.anterior);
+            nuevos.put(cambio.columna, cambio.nuevo);
         }
-
-        String sql = "UPDATE caso SET "
-                + String.join(",", asignaciones)
-                + condicion;
-
-        try (Connection conexion = conexion()) {
-            conexion.setAutoCommit(false);
-
-            try (PreparedStatement sentencia =
-                    conexion.prepareStatement(sql)) {
-
-                int indice = 1;
-
-                for (Cambio cambio : cambios) {
-                    sentencia.setString(
-                            indice++,
-                            cambio.nuevo
-                    );
-                }
-
-                sentencia.setInt(indice++, caso.id);
-                sentencia.setString(indice++, caso.radicado);
-
-                for (Cambio cambio : cambios) {
-                    sentencia.setString(
-                            indice++,
-                            cambio.anterior
-                    );
-
-                    sentencia.setString(
-                            indice++,
-                            cambio.anterior
-                    );
-                }
-
-                int filas = sentencia.executeUpdate();
-
-                if (filas != 1) {
-                    throw new SQLException(
-                            "El caso fue eliminado o cambió desde "
-                            + "la comparación. Vuelve a comparar "
-                            + "antes de guardar."
-                    );
-                }
-
-                conexion.commit();
-
-            } catch (SQLException ex) {
-                conexion.rollback();
-                throw ex;
-            }
-        }
+        new ServicioAuth().corregirCaso(token, caso.id, anteriores, nuevos);
     }
 
     private static Connection conexion()
@@ -323,3 +240,4 @@ public final class SincronizadorCaso {
         return valor == null ? "" : valor.toString().trim();
     }
 }
+

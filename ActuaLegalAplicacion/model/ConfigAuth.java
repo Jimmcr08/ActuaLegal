@@ -2,9 +2,10 @@ package model;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
-import java.nio.file.Path;
+
 import java.util.Properties;
 
+/** Lee la URL y la clave pública del proyecto para acceder a Supabase Auth. */
 public class ConfigAuth {
 
     private final String url;
@@ -13,9 +14,9 @@ public class ConfigAuth {
     public ConfigAuth() throws IOException{
         Properties propiedades = new Properties();
 
-        //Lee auth.properties desde la carpeta de ejecucion 
+        // Usa la misma carpeta que la conexión JDBC. 
         try (InputStream archivo = Files.newInputStream(
-            Path.of("auth.properties")
+            ConfiguracionWindows.archivo("auth.properties")
         )){
             propiedades.load(archivo);
         }
@@ -30,7 +31,7 @@ public class ConfigAuth {
         if (url.isEmpty() || clavePublica.isEmpty()){
             throw new IOException(
                 "Falta supabase.url o supabase.key"
-                + "en auth.properties"
+                + " en auth.properties"
             );
         }
     }
@@ -43,3 +44,4 @@ public class ConfigAuth {
         return clavePublica;
     }
 }
+

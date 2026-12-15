@@ -8,19 +8,31 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Properties;
 
+/** Abre conexiones JDBC con la configuración privada de la oficina. */
 public class FuenteDatos {
 
     private static Properties cfg;
+    private static volatile String error = "Comprueba la conexión con Supabase.";
+    public static String ultimoError() { return error; }
+
+    static String describir(String estado) {
+        if (estado == null) return "Comprueba la red y el acceso a Supabase.";
+        if (estado.startsWith("28")) return "Supabase rechazó las credenciales de la base de datos. Revisa config.properties.";
+        if (estado.startsWith("08")) return "No se pudo establecer la conexión. Revisa internet, servidor, puerto y SSL.";
+        if (estado.equals("3D000")) return "Revisa el nombre de la base de datos en config.properties.";
+        if (estado.equals("42501")) return "La cuenta de la base no tiene los permisos necesarios.";
+        return "Falló la conexión a Supabase. Código SQL: " + estado;
+    }
 
     public static synchronized Properties config() {
         if (cfg == null) {
             cfg = new Properties();
-            File f = new File("config.properties");
+            File f = ConfiguracionWindows.archivo("config.properties").toFile();
             if (f.exists()) {
                 try (InputStream in = new FileInputStream(f)) {
                     cfg.load(in);
                 } catch (Exception e) {
-                    System.err.println("No se pudo leer config.properties: " + e.getMessage());
+                    java.util.logging.Logger.getLogger("ActuaLegal").warning("No se pudo leer config.properties.");
                 }
             }
         }
@@ -30,7 +42,8 @@ public class FuenteDatos {
     public static Connection conectar() {
         try {
             if (p("host").isEmpty() || p("usuario").isEmpty() || p("clave").isEmpty()) {
-                System.err.println("Modo Supabase activo pero config.properties esta incompleto "
+                error = "Revisa host, usuario y clave en config.properties.";
+                System.err.println("La configuración de Supabase está incompleta "
                         + "(faltan host, usuario o clave). No se intentara conectar.");
                 return null;
             }
@@ -44,20 +57,25 @@ public class FuenteDatos {
             cred.put("connectTimeout", "10");
             return DriverManager.getConnection(url, cred);
         } catch (ClassNotFoundException e) {
+            error = "Falta el controlador de PostgreSQL en lib.";
             System.err.println("Falta el driver en lib/ (postgresql.jar).");
         } catch (SQLException e) {
-            System.err.println("Error de conexión a Supabase: "
-                    + e.getMessage());
+            error = describir(e.getSQLState());
         }
         return null;
     }
 
-    /** Ping rapido para saber si la fuente elegida responde. */
+    /** Comprueba la conexión antes de abrir la ventana de acceso. */
     public static boolean hayConexion() {
-        try (Connection c = conectar(); java.sql.Statement s = c.createStatement()) {
-            s.execute("SELECT 1");
-            return true;
-        } catch (Exception e) {
+        try (Connection c = conectar()) {
+            if (c == null) return false;
+            try (java.sql.Statement s = c.createStatement()) {
+                s.setQueryTimeout(10);
+                s.execute("SELECT 1");
+                return true;
+            }
+        } catch (SQLException e) {
+            error = describir(e.getSQLState());
             return false;
         }
     }
@@ -69,3 +87,4 @@ public class FuenteDatos {
         return (v == null || v.trim().isEmpty()) ? defecto : v.trim();
     }
 }
+

@@ -26,22 +26,11 @@ public class ConsultaProcesosService {
         return radicadoRaw == null ? "" : radicadoRaw.replaceAll("[^0-9]", "");
     }
 
-    /** Conserva el método anterior para los componentes que solo requieren la búsqueda inicial. */
-    public String consultarProcesoPorRadicado(String radicado) throws Exception {
-        String limpio = validarRadicado(radicado);
-        HttpResponse<String> response = solicitar(urlBusqueda(limpio, 1));
-        return response.body();
-    }
-
-    /**
-     * Recupera cada página del resultado y todos los recursos asociados a cada proceso,
-     * incluyendo los documentos registrados para las actuaciones que anuncian adjuntos.
-     */
+    /** Recorre las páginas y conserva los fallos parciales de cada proceso. */
     public ConsultaProceso consultarProcesoCompletoPorRadicado(String radicado) throws Exception {
         String limpio = validarRadicado(radicado);
         ConsultaProceso resultado = new ConsultaProceso();
         List<Map<String, Object>> paginasBusqueda = consultarPaginas(urlBusqueda(limpio, 1));
-        resultado.setPaginasBusqueda(paginasBusqueda);
 
         Set<String> idsVistos = new LinkedHashSet<>();
         List<ConsultaProceso.Proceso> procesos = new ArrayList<>();
@@ -81,7 +70,6 @@ public class ConsultaProcesosService {
         List<Map<String, Object>> paginas =
                 consultarPaginas(urlSujetos(idProceso, 1));
 
-        proceso.setPaginasSujetosRespuesta(paginas);
 
         proceso.setSujetos(
                 registrosDePaginas(paginas, "sujetos")
@@ -95,7 +83,6 @@ public class ConsultaProcesosService {
         List<Map<String, Object>> paginas =
                 consultarPaginas(urlActuaciones(idProceso, 1));
 
-        proceso.setPaginasActuacionesRespuesta(paginas);
 
         List<Map<String, Object>> datosActuaciones =
                 registrosDePaginas(paginas, "actuaciones");
@@ -159,26 +146,6 @@ public class ConsultaProcesosService {
 
     private String urlPagina(String urlInicial, int pagina) {
         return urlInicial.replaceAll("([?&]pagina=)\\d+", "$1" + pagina);
-    }
-
-    /** URL para abrir/descargar un documento según el contrato de la API CPNU. */
-    public String urlDocumento(Map<String, Object> documento) {
-        for (String clave : new String[] {"urlDocumento", "url", "enlace", "href"}) {
-            String url = texto(documento.get(clave));
-            if (url != null && (url.startsWith("https://") || url.startsWith("http://"))) {
-                return url;
-            }
-            if (url != null && url.startsWith("/")) {
-                return URI.create(API_URL).resolve(url).toString();
-            }
-        }
-        for (String clave : new String[] {"gidDocumento", "idRegDocumento", "idDocumento"}) {
-            String id = texto(documento.get(clave));
-            if (id != null && id.matches("[0-9]+")) {
-                return API_URL + "/Descarga/Documento/" + id;
-            }
-        }
-        return null;
     }
 
     private HttpResponse<String> solicitar(String url) throws IOException, InterruptedException {
@@ -249,4 +216,5 @@ public class ConsultaProcesosService {
         return ex.getMessage() == null ? ex.toString() : ex.getMessage();
     }
 }
+
 

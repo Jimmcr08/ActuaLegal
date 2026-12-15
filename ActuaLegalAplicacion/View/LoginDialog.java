@@ -11,7 +11,9 @@ import java.util.Map;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 
-public class LoginDialog extends JDialog {
+/** Obtiene la sesión y el perfil en segundo plano antes de abrir el listado. */
+public final class LoginDialog extends JDialog {
+    private static final long serialVersionUID = 1L;
 
         private static final Color NEGRO = Color.decode("#031431");
         private static final Color DORADO = Color.WHITE;
@@ -28,7 +30,7 @@ public class LoginDialog extends JDialog {
         private final JCheckBox mostrarClave = new JCheckBox("Mostrar contraseña");
         private final JLabel estado = new JLabel(" ");
 
-        private String token;
+        private transient String token;
         private String nombreUsuario;
         private String rolUsuario;
 
@@ -269,7 +271,7 @@ public class LoginDialog extends JDialog {
                                         }
 
                                         Object rolRecibido = perfil.get("rol");
-                                        System.out.println("Rol recibido de Supabase: [" + rolRecibido + "]");
+
 
                                         rolUsuario = rolRecibido == null ? "" : rolRecibido.toString().trim();
                                         return tokenAcceso;
