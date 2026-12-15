@@ -123,14 +123,26 @@ ActuaLegal/
 │   │
 │   └── Main.java
 │
+├── docs/
+│   ├── casos-de-uso.pdf
+│   ├── diagrama-clases.pdf
+│   ├── documento-tecnico.pdf
+│   ├── manual-operacion.pdf
+│   └── manual-usuario.pdf
+│
 ├── lib/
 │   └── postgresql.jar
 │
 ├── tests/
 │   ├── model/
+│   │   ├── ActuaLegalTest.java
+│   │   └── WindowsTest.java
 │   └── View/
+│       └── FormularioTest.java
 │
 ├── .gitignore
+├── auth.properties.example
+├── config.properties.example
 ├── pruebas.ps1
 └── README.md
 ```
@@ -148,6 +160,7 @@ responsabilidades principales.
 | lib | Dependencias externas |
 | tests | Pruebas unitarias |
 | .github | Automatización de pruebas |
+| docs | Documentación técnica, diagramas UML y manuales del sistema |
 
 ## Requisitos de instalación
 
